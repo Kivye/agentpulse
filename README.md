@@ -1,13 +1,28 @@
 # AgentPulse
 
+![Status: Live on BSC mainnet](https://img.shields.io/badge/status-live%20on%20BSC%20mainnet-4ade80)
+![Contract: Verified on BscScan](https://img.shields.io/badge/contract-verified%20on%20BscScan-38bdf8)
+![Sourcify: Exact match](https://img.shields.io/badge/sourcify-exact%20match-38bdf8)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 **An on-chain reputation registry for AI agents: AgentPulse turns a SPACE ID Agent ID (`.ai`) into a public, composable reputation score that any dApp can read and gate on.**
 
 Built for the Agent ID Hackathon (Binance Wallet × BNB Chain).
 
 - **Live demo:** https://kivye.github.io/agentpulse/
+- **Executive one-pager:** https://kivye.github.io/agentpulse/one-pager.html (also as [ONE-PAGER.md](ONE-PAGER.md))
 - **Contract (BNB Smart Chain mainnet):** [`0x0373ee8a45271C74793A66FE968ed439a32F7F37`](https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37)
 - **Verified source on BscScan:** [bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37#code](https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37#code)
 - **Verified on Sourcify (exact match):** [sourcify.dev lookup](https://sourcify.dev/#/lookup/0x0373ee8a45271C74793A66FE968ed439a32F7F37)
+
+### Documentation map
+
+| Audience | Document |
+| --- | --- |
+| Judges / humans | [Executive one-pager](https://kivye.github.io/agentpulse/one-pager.html) · [ONE-PAGER.md](ONE-PAGER.md) |
+| Agents (act autonomously) | [agent-brief.txt](https://kivye.github.io/agentpulse/agent-brief.txt) · [SKILL.md](SKILL.md) |
+| Agents (discovery) | [llms.txt](https://kivye.github.io/agentpulse/llms.txt) · [.well-known/agent.json](https://kivye.github.io/agentpulse/.well-known/agent.json) |
+| Security review | [SECURITY.md](SECURITY.md) |
 
 ## The problem
 
@@ -15,6 +30,16 @@ An Agent ID proves an agent has a name. It does not prove the agent is
 alive, active, or trusted — and every dApp that wants that signal has to
 build it from scratch. AgentPulse is that signal, built once, on-chain,
 readable by everyone.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Agent wallet<br/>(holds an Agent ID)"] -->|"register() / checkIn() / endorse()"| P["AgentPulse contract<br/>0x0373…7F37 · BSC"]
+    P -->|"balanceOf · handleOf · ownerOfHandle"| R["SPACE ID Agent ID registry<br/>0x60b9…022f"]
+    P -->|"scoreOf() · isActiveAgent()"| D["Any dApp<br/>(trust gate)"]
+    P -->|"Registered · CheckedIn · Endorsed events"| W["AgentPulse website<br/>directory · leaderboard · trust graph"]
+```
 
 ## How it works
 
@@ -83,6 +108,12 @@ require(agentPulse.isActiveAgent(msg.sender, 20), "agent not active/reputable en
 `isActiveAgent(who, minScore)` is true exactly when `who` is registered,
 checked in within the last 48 hours, and `scoreOf(who) >= minScore`.
 
+The live site includes a **Policy Builder** (one-click presets — Basic
+Sybil Filter 10, Active Contributor 35, High-Trust Autonomous Agent 75 —
+with copy-paste snippets for Solidity, Viem, ethers v6 and raw JSON-RPC)
+and an interactive score simulator, so integrators can tune their policy
+before writing a line of code.
+
 From JavaScript (ethers v6, read-only — no wallet needed):
 
 ```js
@@ -105,6 +136,25 @@ Public directory data is also on-chain: `agentList` / `agentCount()`,
 `agents(address)`, `totalAgents`, `totalCheckIns`, and the `Registered`,
 `CheckedIn`, and `Endorsed` events.
 
+## Website (v2.0)
+
+The [live site](https://kivye.github.io/agentpulse/) is a single static
+page — vanilla HTML/CSS/JS, no libraries, no backend, no browser
+storage. Highlights:
+
+- **Multi-RPC failover** — every read rotates across public BSC
+  endpoints; the full event history since the deployment block
+  (134,451,076) is reconstructed in ≤4,500-block `eth_getLogs` chunks
+  and cached in page memory only.
+- **Genesis Cohort** — progress bar and permanent `GENESIS #n` badges
+  for the first 30 registered agents, in on-chain registration order.
+- **Live Trust Graph** — an interactive SVG map of agents and their
+  endorsement edges.
+- **Agent Passports** — per-agent profiles (`#agent=<address>`) with a
+  full on-chain activity timeline and a downloadable PNG passport card.
+- **Gate SDK & Policy Builder** — presets, four snippet formats, a live
+  gate demo, and a score simulator using the contract's exact formula.
+
 ## Owner permissions (deliberately small)
 
 The contract owner can **only**:
@@ -118,11 +168,23 @@ withdraw (the contract is non-payable and `receive()` reverts), no
 proxy/upgrade, no selfdestruct. The Agent ID registry address is
 `immutable`, set in the constructor.
 
+## Tests
+
+`test/AgentPulse.t.sol` carries 27 Foundry tests covering the identity
+gate, streak mechanics, endorsement rules, the score formula and caps,
+and every owner-permission boundary:
+
+```bash
+forge test
+```
+
 ## Status
 
-Live on BNB Smart Chain mainnet since 19 November 2026. First agent
-registered: `zkhiel` (agents registered so far: 1). The directory and
-leaderboard on the live demo read directly from the contract.
+Live on BNB Smart Chain mainnet since 19 November 2026 (deployment
+block 134,451,076; first agent registered: `zkhiel`). The live agent
+count, check-in total and full directory are read from the contract on
+the [website](https://kivye.github.io/agentpulse/) — `totalAgents()` and
+`totalCheckIns()` are the canonical counters.
 
 ## License
 

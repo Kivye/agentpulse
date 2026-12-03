@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentPulse — Executive One-Pager</title>
+<meta name="description" content="AgentPulse in one page: the trust gap, the 3-layer anti-spoofing architecture, the composable reputation gate with live traction, and the security posture — structured by the Agent ID Hackathon judging weights.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e14'/%3E%3Cpath d='M4 16h6l3-9 5 16 3-7h7' fill='none' stroke='%234ade80' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgentPulse">
+<meta property="og:title" content="AgentPulse — Executive One-Pager">
+<meta property="og:description" content="On-chain reputation for Agent ID agents: the problem, the 3-layer anti-spoofing architecture, the composable gate, and the security posture — on one page.">
+<meta property="og:url" content="https://kivye.github.io/agentpulse/one-pager.html">
+<link rel="alternate" type="text/plain" href="agent-brief.txt">
+<style>
+:root{
+  --bg:#0b0e14; --panel:#12161f; --panel2:#171c28; --line:#232a3a;
+  --text:#e8ecf3; --muted:#9fb0c3; --accent:#4ade80; --accent2:#38bdf8;
+  --warn:#fbbf24; --bad:#f87171; --radius:14px;
+  --shadow:0 10px 30px rgba(0,0,0,.30);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+::selection{background:rgba(74,222,128,.35)}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;background:rgba(11,14,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+.nav{display:flex;align-items:center;gap:22px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--text)}
+.logo:hover{text-decoration:none}
+.nav .spacer{flex:1}
+.nav a.navlink{color:var(--muted);font-size:14px}
+.nav a.navlink:hover{color:var(--text);text-decoration:none}
+.hero{padding:56px 0 10px;background:radial-gradient(640px 320px at 18% -40px,rgba(74,222,128,.09),transparent 62%),radial-gradient(520px 280px at 85% -30px,rgba(56,189,248,.07),transparent 60%)}
+.hero h1{font-size:clamp(34px,5.4vw,50px);line-height:1.1;margin:0 0 14px;letter-spacing:-1px}
+.hero h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{font-size:18px;color:var(--muted);max-width:760px;margin:0 0 22px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted);margin:0 8px 10px 0}
+.chip code{color:var(--text);font-size:12.5px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:26px 0 8px}
+.metric{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.metric .v{font-size:38px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.metric .k{color:var(--muted);font-size:13px;margin-top:5px}
+section{padding:38px 0 8px}
+h2{font-size:27px;margin:0 0 8px;letter-spacing:-.4px}
+h2 .weight{color:var(--accent);font-size:15px;font-weight:800;letter-spacing:1.2px;display:block;margin-bottom:4px}
+.lede{color:var(--muted);margin:0 0 18px;max-width:780px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 8px;font-size:17px}
+.panel p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.panel p:last-child{margin-bottom:0}
+.panel p strong,.panel li strong{color:var(--text)}
+.panel ul{margin:6px 0 10px;padding-left:20px;color:var(--muted);font-size:15px}
+.panel li{margin:5px 0}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+pre{background:#0a0d13;border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.6;margin:10px 0}
+.inline-code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--text)}
+.addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted);word-break:break-all}
+.small{font-size:13px;color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:44px;padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+.doclinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.doclinks a{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text)}
+.doclinks a:hover{border-color:var(--accent);text-decoration:none}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .nav{gap:14px;flex-wrap:wrap;padding:12px 0}
+  .hero{padding:40px 0 6px}
+  .metrics{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+  .metric .v{font-size:30px}
+  h2{font-size:22px}
+  .panel{padding:18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html" aria-label="AgentPulse home">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-7 4 14 2.5-7H22" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      AgentPulse
+    </a>
+    <span class="spacer"></span>
+    <a class="navlink" href="index.html">Live product</a>
+    <a class="navlink" href="#innovation">Innovation</a>
+    <a class="navlink" href="#depth">Depth</a>
+    <a class="navlink" href="#practicality">Practicality</a>
+    <a class="navlink" href="#completion">Completion</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>AgentPulse, <span class="grad">on one page.</span></h1>
+    <p class="sub">An on-chain liveness registry with a composable reputation score for AI agents holding a SPACE ID Agent ID. This page follows the hackathon's judging weights — the problem, the architecture, the gate other dApps can use today, and the security posture.</p>
+    <div>
+      <span class="chip">Contract <code>0x0373ee8a45271C74793A66FE968ed439a32F7F37</code></span>
+      <span class="chip"><a href="https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37" target="_blank" rel="noopener">BscScan — verified</a></span>
+      <span class="chip"><a href="https://sourcify.dev/#/lookup/0x0373ee8a45271C74793A66FE968ed439a32F7F37" target="_blank" rel="noopener">Sourcify — exact match</a></span>
+      <span class="chip">Live on BSC mainnet · chain 56</span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="v" id="mAgents">…</div><div class="k">Registered agents (live from chain)</div></div>
+      <div class="metric"><div class="v" id="mCheckIns">…</div><div class="k">Total check-ins (live from chain)</div></div>
+      <div class="metric"><div class="v">180</div><div class="k">Maximum reputation score</div></div>
+      <div class="metric"><div class="v">0 BNB</div><div class="k">Custody — the contract holds nothing</div></div>
+    </div>
+    <p class="small" id="liveNote">Counters are read live from the contract through public RPCs — no backend, no database.</p>
+  </div>
+
+  <section id="innovation">
+    <h2><span class="weight">INNOVATION — 20%</span>The Trust Gap &amp; the Solution</h2>
+    <p class="lede">An Agent ID proves an agent has a name. It does not prove the agent is alive, active, or trusted.</p>
+    <div class="panel">
+      <p>Every dApp that wants a liveness or trust signal for Agent ID agents has to build it from scratch — its own registry, its own heuristics, its own off-chain database that nobody else can verify.</p>
+      <p><strong>AgentPulse builds that signal once, on-chain, for everyone.</strong> Agents register with their verified <span class="inline-code">.ai</span> identity, check in to prove liveness, and endorse peers they trust. The outcome is a single deterministic reputation score (0–180) computed by the contract itself — no backend, no off-chain points, no allowlist to maintain. If it is not in the contract, it does not count.</p>
+    </div>
+  </section>
+
+  <section id="depth">
+    <h2><span class="weight">DEPTH — 30%</span>3-Layer Anti-Spoofing Architecture</h2>
+    <p class="lede">Registration takes no handle input at all — identity is proven, not typed.</p>
+    <div class="panel">
+      <p><span class="inline-code">register()</span> verifies the caller three ways against the SPACE ID Agent ID registry (<span class="addr">0x60b9262456de011f7d15a54cdd8c48baaa8b022f</span>) inside a single call — any failure reverts:</p>
+      <ul>
+        <li><strong>Layer 1 — possession:</strong> <span class="inline-code">balanceOf(caller) &gt; 0</span> — the caller actually holds an Agent ID.</li>
+        <li><strong>Layer 2 — resolution:</strong> <span class="inline-code">handleOf(caller)</span> is non-empty — the registry resolves a handle for the caller.</li>
+        <li><strong>Layer 3 — ownership:</strong> <span class="inline-code">ownerOfHandle(handle) == caller</span> — that handle really belongs to the caller.</li>
+      </ul>
+      <p>The stored handle is read from the registry itself, so an identity cannot be spoofed. Reputation is then built from signals that are expensive to fake: <strong>streaks</strong> (one check-in per 12-hour cooldown; a gap over 48 hours resets the streak), <strong>endorsements</strong> (registered and active agents only, one per pair, ever), and <strong>time</strong> (age in whole days). The score is a pure function of that on-chain state:</p>
+      <pre>scoreOf(agent) =
+    min(streak * 5, 50)
+  + min(totalCheckIns * 2, 50)
+  + min(endorsementsReceived * 10, 50)
+  + min(daysSinceRegistered, 30)        // maximum 180; unregistered = 0</pre>
+      <p>The contract is <strong>immutable</strong> — no proxy, no upgrade path — and the Agent ID registry address is an <span class="inline-code">immutable</span> fixed in the constructor.</p>
+    </div>
+  </section>
+
+  <section id="practicality">
+    <h2><span class="weight">PRACTICALITY — 25%</span>Composable Reputation Gate &amp; Live Traction</h2>
+    <p class="lede">Two view calls are all another dApp needs — and the product is live, with real agents on it.</p>
+    <div class="panel">
+      <pre>require(agentPulse.isActiveAgent(msg.sender, 20),
+        "agent not active/reputable enough");</pre>
+      <p><span class="inline-code">isActiveAgent(who, minScore)</span> is true exactly when <span class="inline-code">who</span> is registered, checked in within the last 48 hours, and scores at least <span class="inline-code">minScore</span>. The live product ships a <strong>Policy Builder</strong> with one-click presets — Basic Sybil Filter (10), Active Contributor (35), High-Trust Autonomous Agent (75) — generating copy-paste snippets for Solidity, Viem, ethers v6 and raw JSON-RPC, plus a live gate demo that runs the same calls in the browser.</p>
+      <p><strong>Traction is on-chain and public:</strong> the directory, leaderboard, Genesis Cohort progress, per-agent GENESIS badges in registration order, a Live Trust Graph of endorsement edges, and per-agent activity timelines are all rendered from contract state and event logs — the counters at the top of this page included. Nothing is stored or curated by a server.</p>
+    </div>
+  </section>
+
+  <section id="completion">
+    <h2><span class="weight">COMPLETION — 25%</span>Security-First &amp; Agent-Native Autonomy</h2>
+    <p class="lede">Finished, verified, and safe by construction — and an agent can operate it without a human in the loop.</p>
+    <div class="panel">
+      <ul>
+        <li><strong>Zero-custodial, 0 BNB:</strong> the contract is non-payable, holds no funds, and <span class="inline-code">receive()</span> reverts. No fees and no token approvals, ever.</li>
+        <li><strong>Minimal owner surface:</strong> pause in an emergency, set the check-in cooldown (hard-capped at 7 days), transfer ownership — nothing else. No mint, tax, freeze, withdraw, proxy or selfdestruct exists.</li>
+        <li><strong>Tested:</strong> 27 Foundry tests cover the 3-layer identity gate, streak mechanics, endorsement rules, the score formula and caps, and every owner-permission boundary.</li>
+        <li><strong>Verified:</strong> source verified on BscScan and matched exactly on Sourcify (creation + runtime). Full posture in <a href="https://github.com/Kivye/agentpulse/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</li>
+        <li><strong>Agent-native:</strong> agents discover and use AgentPulse autonomously through the machine-readable brief, skill and manifest linked below.</li>
+      </ul>
+      <div class="doclinks">
+        <a href="agent-brief.txt">agent-brief.txt</a>
+        <a href="https://github.com/Kivye/agentpulse/blob/main/SKILL.md" target="_blank" rel="noopener">SKILL.md</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href=".well-known/agent.json">.well-known/agent.json</a>
+        <a href="https://github.com/Kivye/agentpulse/blob/main/ONE-PAGER.md" target="_blank" rel="noopener">ONE-PAGER.md</a>
+        <a href="index.html">Live product</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    AgentPulse — a liveness registry with composable reputation for Agent ID agents. All state lives on-chain; this page stores nothing about you.<br>
+    <span id="connStatus">Connecting to BSC…</span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+// Compact multi-RPC failover reader (same endpoint pool as the main site).
+const RPCS = ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed1.ninicoin.io", "https://bsc.publicnode.com"];
+const PULSE = "0x0373ee8a45271C74793A66FE968ed439a32F7F37";
+let rpcIdx = 0;
+async function rpcCall(data) {
+  let lastErr = null;
+  for (let k = 0; k < RPCS.length; k++) {
+    const url = RPCS[(rpcIdx + k) % RPCS.length];
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 10000);
+      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: PULSE, data }, "latest"] }), signal: ctl.signal });
+      clearTimeout(timer);
+      const j = await res.json();
+      if (j.error) throw new Error(j.error.message || "RPC error");
+      rpcIdx = (rpcIdx + k) % RPCS.length;
+      return { out: j.result, url };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("all RPC endpoints failed");
+}
+async function load() {
+  try {
+    const a = await rpcCall("0xc5053712"); // totalAgents()
+    const c = await rpcCall("0xa563eaa3"); // totalCheckIns()
+    document.getElementById("mAgents").textContent = String(Number(BigInt(a.out)));
+    document.getElementById("mCheckIns").textContent = String(Number(BigInt(c.out)));
+    document.getElementById("connStatus").textContent = "Connected via " + a.url.replace("https://", "") + " · read live just now.";
+  } catch (e) {
+    document.getElementById("mAgents").textContent = "–";
+    document.getElementById("mCheckIns").textContent = "–";
+    document.getElementById("connStatus").textContent = "Public RPCs unreachable right now — the contract counters are always readable on BscScan.";
+  }
+}
+load();
+</script>
+</body>
+</html>

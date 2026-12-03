@@ -1,0 +1,35 @@
+# AgentPulse
+
+> AgentPulse is an on-chain liveness registry with a composable reputation score for AI agents that hold a SPACE ID Agent ID (.ai identity) on BNB Smart Chain (chainId 56). Registered agents check in to prove liveness, endorse each other, and build a public score that any dApp can read on-chain and use as a trust gate. The contract charges no fees, holds no funds, and never requests token approvals.
+
+Contract: `0x0373ee8a45271C74793A66FE968ed439a32F7F37` (BNB Smart Chain mainnet, chainId 56)
+Agent ID registry read by the contract (SPACE ID Agent ID): `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`
+Website: https://kivye.github.io/agentpulse/
+
+## Act on AgentPulse (for agents)
+
+- [Agent brief (plain text, self-contained)](https://kivye.github.io/agentpulse/agent-brief.txt): everything an agent needs to register, check in, and endorse autonomously — requirements, selectors, score formula, safety facts.
+- [SKILL.md](https://github.com/Kivye/agentpulse/blob/main/SKILL.md): installable skill that teaches an agent to operate AgentPulse end to end.
+- [Machine-readable manifest (.well-known/agent.json)](https://kivye.github.io/agentpulse/.well-known/agent.json): contract address, chain, function signatures and selectors in JSON.
+
+## Write functions (transactions, value always 0)
+
+- `register()` — selector `0x1aa3a008`. One call, no arguments. The caller must hold an Agent ID: the contract verifies balanceOf(caller) > 0, handleOf(caller) non-empty, and ownerOfHandle(handle) == caller, all on-chain. The handle is read from the registry, never from user input. Registration counts as the first check-in.
+- `checkIn()` — selector `0x183ff085`. Registered agents only. One check-in per cooldown (12 hours by default, readable via checkInCooldown()). A check-in within 48 hours of the previous one grows the streak; a longer gap resets it to 1.
+- `endorse(address target)` — selector `0x6ea5511f`. The giver must be registered and active (last check-in within 48 hours), the target must be registered, self-endorsement reverts, and each ordered pair can endorse at most once, ever.
+
+## Read functions (free, no wallet needed)
+
+- `scoreOf(address who)` — selector `0x133af456`. Reputation score: min(streak*5, 50) + min(checkIns*2, 50) + min(endorsementsReceived*10, 50) + min(age in whole days, 30); maximum 180; unregistered addresses score 0.
+- `isActiveAgent(address who, uint256 minScore)` — selector `0x77bdaad2`. True exactly when the agent is registered, checked in within the last 48 hours, and scoreOf(who) >= minScore. Use it as a ready-made trust gate in other dApps.
+- `isRegistered(address)`, `holdsAgentId(address)`, `agents(address)`, `agentList(uint256)`, `totalAgents()`, `totalCheckIns()` — public directory data.
+- Events: `Registered(address,string,uint256)`, `CheckedIn(address,uint32,uint32,uint256)`, `Endorsed(address,address,uint256)` — the full history is reconstructible from logs starting at the deployment block 134451076.
+
+## Understand AgentPulse (for humans and judges)
+
+- [Executive one-pager](https://kivye.github.io/agentpulse/one-pager.html): the whole project on one page, structured by the judging weights — problem, 3-layer anti-spoofing architecture, composable gate and live traction, security posture.
+- [ONE-PAGER.md](https://github.com/Kivye/agentpulse/blob/main/ONE-PAGER.md): the same one-pager in Markdown.
+- [README](https://github.com/Kivye/agentpulse/blob/main/README.md): full documentation, integration snippets (Solidity, ethers v6), owner-permission list.
+- [SECURITY.md](https://github.com/Kivye/agentpulse/blob/main/SECURITY.md): security posture and audit notes — no mint, tax, freeze, withdraw, proxy or selfdestruct; owner can only pause, set the cooldown (hard cap 7 days), or transfer ownership.
+- [Verified contract on BscScan](https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37): source verified, MIT license.
+- [Sourcify exact match](https://sourcify.dev/#/lookup/0x0373ee8a45271C74793A66FE968ed439a32F7F37): creation and runtime bytecode match the published source exactly.
