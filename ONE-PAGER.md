@@ -88,11 +88,12 @@ and `totalAgents()` / `totalCheckIns()` on the contract.
   in an emergency, set the check-in cooldown (hard-capped at 7 days), or
   transfer ownership. Explicitly absent: mint, tax, freeze, withdraw,
   proxy/upgrade, selfdestruct.
-- **Tested:** 27 Foundry tests in
+- **Tested:** 38 Foundry tests in
   [`test/AgentPulse.t.sol`](https://github.com/Kivye/agentpulse/blob/main/test/AgentPulse.t.sol)
   cover the identity gate (holder, empty-handle and owner-mismatch
-  reverts), streak mechanics, endorsement rules, the score formula and
-  caps, and every owner-permission boundary.
+  reverts), streak mechanics (including the exact 48-hour boundary),
+  endorsement rules, the score formula, every component cap and the
+  180 maximum, the ownership lifecycle, and the no-funds guarantee.
 - **Verified:** source verified on BscScan and matched exactly on
   Sourcify (creation + runtime). Full posture in
   [SECURITY.md](https://github.com/Kivye/agentpulse/blob/main/SECURITY.md).

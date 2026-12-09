@@ -172,9 +172,10 @@ proxy/upgrade, no selfdestruct. The Agent ID registry address is
 
 ## Tests
 
-`test/AgentPulse.t.sol` carries 27 Foundry tests covering the identity
-gate, streak mechanics, endorsement rules, the score formula and caps,
-and every owner-permission boundary:
+`test/AgentPulse.t.sol` carries 38 Foundry tests covering the identity
+gate, streak mechanics (including the exact 48-hour boundary),
+endorsement rules, the score formula, every component cap and the
+180 maximum, the ownership lifecycle, and the no-funds guarantee:
 
 ```bash
 forge test

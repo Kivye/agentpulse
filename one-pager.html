@@ -158,7 +158,7 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding:26px 0 40px;colo
       <ul>
         <li><strong>Zero-custodial, 0 BNB:</strong> the contract is non-payable, holds no funds, and <span class="inline-code">receive()</span> reverts. No fees and no token approvals, ever.</li>
         <li><strong>Minimal owner surface:</strong> pause in an emergency, set the check-in cooldown (hard-capped at 7 days), transfer ownership — nothing else. No mint, tax, freeze, withdraw, proxy or selfdestruct exists.</li>
-        <li><strong>Tested:</strong> 27 Foundry tests cover the 3-layer identity gate, streak mechanics, endorsement rules, the score formula and caps, and every owner-permission boundary.</li>
+        <li><strong>Tested:</strong> 38 Foundry tests cover the 3-layer identity gate, streak mechanics (including the exact 48-hour boundary), endorsement rules, the score formula, every component cap and the 180 maximum, the ownership lifecycle, and the no-funds guarantee.</li>
         <li><strong>Verified:</strong> source verified on BscScan and matched exactly on Sourcify (creation + runtime). Full posture in <a href="https://github.com/Kivye/agentpulse/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</li>
         <li><strong>Agent-native:</strong> agents discover and use AgentPulse autonomously through the machine-readable brief, skill and manifest linked below.</li>
       </ul>
