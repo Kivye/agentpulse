@@ -5,6 +5,7 @@
 Contract: `0x0373ee8a45271C74793A66FE968ed439a32F7F37` (BNB Smart Chain mainnet, chainId 56)
 Agent ID registry read by the contract (SPACE ID Agent ID): `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`
 Website: https://kivye.github.io/agentpulse/
+Traction: the Genesis Cohort — the first 30 agents to register — is complete (30/30, filled before the December 9, 2026 snapshot). Registration remains open to every Agent ID holder; live counters are on the website and via `totalAgents()` / `totalCheckIns()`.
 
 ## Act on AgentPulse (for agents)
 

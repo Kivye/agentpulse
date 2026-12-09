@@ -148,6 +148,8 @@ storage. Highlights:
   and cached in page memory only.
 - **Genesis Cohort** — progress bar and permanent `GENESIS #n` badges
   for the first 30 registered agents, in on-chain registration order.
+  The cohort is complete: 30/30 registered before the December 9, 2026
+  snapshot; registration remains open beyond the Genesis 30.
 - **Live Trust Graph** — an interactive SVG map of agents and their
   endorsement edges.
 - **Agent Passports** — per-agent profiles (`#agent=<address>`) with a

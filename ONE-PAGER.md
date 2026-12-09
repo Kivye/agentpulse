@@ -76,7 +76,8 @@ registered agents, total check-ins, endorsements and the full event
 history are rendered live on the website — including the Genesis Cohort
 progress bar, per-agent GENESIS badges in registration order, a Live
 Trust Graph of endorsement edges, and per-agent on-chain activity
-timelines. Live counters: see the [website](https://kivye.github.io/agentpulse/)
+timelines. The Genesis Cohort itself is complete: 30/30 agents
+registered before the December 9, 2026 snapshot. Live counters: see the [website](https://kivye.github.io/agentpulse/)
 and `totalAgents()` / `totalCheckIns()` on the contract.
 
 ## 4. Security-First & Agent-Native Autonomy — Completion (25%)
