@@ -183,6 +183,27 @@ input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--l
 .tl-item .when{color:var(--muted);font-size:12.5px;margin-left:auto;white-space:nowrap}
 #pfCanvas{width:100%;max-width:620px;height:auto;border:1px solid var(--line);border-radius:12px;display:block;background:#0b0e14}
 
+/* --- v3.0 modules --- */
+.v3-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.v3-controls input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+#graphSvg .gnode.gatefail{opacity:.16}
+#graphSvg .gnode.gatepass circle{stroke:var(--gold);stroke-width:2.4}
+.tele-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tele{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tele .big{font-size:30px;font-weight:800;line-height:1.1}
+.tele .k{color:var(--muted);font-size:13px;margin-top:4px}
+.hbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.hbar .lab{width:62px;color:var(--muted);flex:none}
+.hbar .track{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:6px;height:16px;overflow:hidden}
+.hbar .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.hbar .n{width:34px;text-align:right;font-weight:700;flex:none}
+textarea.v3ta{width:100%;min-height:120px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;resize:vertical}
+details.v3inspect{margin-top:16px}
+details.v3inspect summary{cursor:pointer;font-weight:700;font-size:14.5px}
+pre.v3pre{white-space:pre-wrap;word-break:break-all}
+.focus-edge{font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.focus-edge:last-child{border-bottom:none}
+
 </style>
 </head>
 <body>
@@ -198,6 +219,8 @@ input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--l
     <a class="navlink" href="#leaderboard">Leaderboard</a>
     <a class="navlink" href="#score">Score</a>
     <a class="navlink" href="#graph">Trust Graph</a>
+    <a class="navlink" href="#swarm">Swarm Auditor</a>
+    <a class="navlink" href="#telemetry">Telemetry</a>
     <a class="navlink" href="#demo">Gate SDK</a>
     <a class="navlink" href="one-pager.html">One-Pager</a>
     <a class="navlink" href="#developers">Developers</a>
@@ -319,8 +342,77 @@ input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--l
     <h2>Live Trust Graph — who vouches for whom</h2>
     <p class="lede">Every registered agent is a node; every arrow is a real on-chain endorsement, read from the contract's <span class="inline-code">Endorsed</span> events. Hover a node to light up its trust links — click it to open the agent's profile.</p>
     <div class="panel">
+      <div class="v3-controls">
+        <label for="gateSimRange" style="font-weight:700;font-size:14px">Simulate Gate Threshold</label>
+        <input type="range" id="gateSimRange" min="0" max="180" step="1" value="0">
+        <output id="gateSimVal" style="font-weight:800">minScore 0 — filter off</output>
+        <span>
+          <button class="btn secondary" type="button" data-gatepreset="10" style="padding:6px 12px;font-size:13px">10</button>
+          <button class="btn secondary" type="button" data-gatepreset="25" style="padding:6px 12px;font-size:13px">25</button>
+          <button class="btn secondary" type="button" data-gatepreset="50" style="padding:6px 12px;font-size:13px">50</button>
+          <button class="btn secondary" type="button" data-gatepreset="75" style="padding:6px 12px;font-size:13px">75</button>
+        </span>
+      </div>
+      <p class="small" style="margin:0 0 12px">With a threshold simulated, agents that would fail the gate — score below the minimum, or idle for more than 48 hours — fade out; agents that pass stay lit with a gold ring. Click any node to isolate its endorsement paths in and out; click the background to reset.</p>
       <svg id="graphSvg" viewBox="0 0 800 560" role="img" aria-label="Trust graph of AgentPulse agents and their endorsements"></svg>
       <p class="small" id="graphNote" style="margin:12px 0 0">Building the graph from the chain…</p>
+      <div id="graphFocus" style="display:none;margin-top:14px"></div>
+    </div>
+  </section>
+
+  <section id="swarm">
+    <h2>Swarm Fleet Auditor — verify a whole fleet in one batch</h2>
+    <p class="lede">Operating a fleet of agents? Paste up to 100 addresses and audit them all at once: the auditor packs <span class="inline-code">scoreOf</span>, the agent record and <span class="inline-code">isActiveAgent</span> for every address into JSON-RPC <strong>batch</strong> requests — one HTTP call per chunk instead of three calls per agent — and reports who passes your gate.</p>
+    <div class="panel">
+      <label for="swarmInput">Agent addresses — one per line, or comma-separated (max 100)</label>
+      <textarea class="v3ta" id="swarmInput" placeholder="0x…&#10;0x…&#10;0x…" autocomplete="off" spellcheck="false"></textarea>
+      <div style="margin-top:12px">
+        <label for="swarmMin">Gate minimum score — the isActiveAgent threshold to audit against (0–180)</label><br>
+        <input type="number" id="swarmMin" min="0" max="180" step="1" value="10">
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="swarmBtn" type="button">Audit the fleet</button>
+        <button class="btn secondary" id="swarmCsv" type="button" disabled>Export CSV</button>
+        <button class="btn secondary" id="swarmJson" type="button" disabled>Export JSON</button>
+      </div>
+      <div class="msg" id="swarmMsg"></div>
+      <div class="status-grid" id="swarmSummary" style="display:none">
+        <div class="status-cell"><div class="k">Total checked</div><div class="v" id="swarmTotal">…</div></div>
+        <div class="status-cell"><div class="k">Active pass — isActiveAgent</div><div class="v" id="swarmPass">…</div></div>
+        <div class="status-cell"><div class="k">Average score</div><div class="v" id="swarmAvg">…</div></div>
+      </div>
+      <div id="swarmTableWrap" style="display:none;margin-top:16px;overflow-x:auto">
+        <table>
+          <thead><tr><th>Agent</th><th>Address</th><th class="num">Score</th><th class="num">Streak</th><th>Status</th><th>Gate</th></tr></thead>
+          <tbody id="swarmBody"></tbody>
+        </table>
+        <p class="small" style="margin:10px 0 0">Click any row to open that agent's full profile.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="telemetry">
+    <h2>Live Protocol Telemetry — the protocol, measured from its own events</h2>
+    <p class="lede">Computed in your browser from live contract state and the full <span class="inline-code">Registered</span> / <span class="inline-code">CheckedIn</span> / <span class="inline-code">Endorsed</span> event history — the same on-chain data the directory, leaderboard and trust graph render. No server aggregates any of this.</p>
+    <div class="panel">
+      <div class="tele-grid">
+        <div class="tele">
+          <div class="big" id="teleRetention">…</div>
+          <div class="k">48h Liveness Retention Rate — share of registered agents whose last check-in is within 48 hours</div>
+          <div class="hbar" style="margin-top:12px"><div class="track"><div class="fill" id="teleRetentionBar" style="width:0%"></div></div></div>
+          <div class="k" id="teleRetentionSub"></div>
+        </div>
+        <div class="tele">
+          <div class="big" id="teleDensity">…</div>
+          <div class="k">Endorsement Graph Density — edges ÷ possible directed pairs N(N−1)</div>
+          <div class="k" id="teleEdges" style="margin-top:8px"></div>
+        </div>
+        <div class="tele">
+          <div style="font-weight:800;font-size:15px;margin-bottom:6px">Score Distribution Histogram</div>
+          <div id="teleHist"><p class="small" style="margin:0">Reading the chain…</p></div>
+        </div>
+      </div>
+      <p class="small" id="teleNote" style="margin:12px 0 0"></p>
     </div>
   </section>
 
@@ -361,6 +453,21 @@ input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--l
         <div class="btnrow">
           <button class="btn secondary" id="pfDownload" type="button">Download PNG Card</button>
           <button class="btn secondary" id="pfShare" type="button">Copy Share Post</button>
+        </div>
+      </div>
+      <div style="margin-top:22px">
+        <div style="font-weight:800;font-size:15px">Embed this agent — widget &amp; SDK</div>
+        <p class="small" style="margin:6px 0 10px">Put this agent's live verification card on any website with one iframe, or check the gate from your own code with the zero-dependency AgentPulse SDK.</p>
+        <div class="btnrow" style="margin-top:0">
+          <button class="btn secondary" id="pfEmbedBtn" type="button">Get Embed Widget &amp; SDK</button>
+        </div>
+        <div id="pfEmbedPanel" style="display:none;margin-top:12px">
+          <div style="font-weight:700;font-size:14px">Iframe widget — live verification card</div>
+          <pre class="v3pre"><code id="pfEmbedCode"></code></pre>
+          <div class="btnrow" style="margin-top:0"><button class="btn secondary" type="button" id="pfEmbedCopy">Copy iframe code</button></div>
+          <div style="font-weight:700;font-size:14px;margin-top:14px">SDK — ES module, zero dependencies</div>
+          <pre class="v3pre"><code id="pfSdkCode"></code></pre>
+          <div class="btnrow" style="margin-top:0"><button class="btn secondary" type="button" id="pfSdkCopy">Copy SDK code</button></div>
         </div>
       </div>
       <div class="btnrow">
@@ -457,6 +564,22 @@ input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--l
       </div>
       <p class="small" id="gateExplain" style="display:none;margin-top:14px"></p>
       <div class="msg" id="gateMsg"></div>
+      <div style="margin-top:18px">
+        <div style="font-weight:800;font-size:15px">Judge quick-verify — one click, verified live on-chain</div>
+        <p class="small" style="margin:6px 0 10px">Four cases, checked against the live contract before shipping (9 Dec 2026): a top agent that passes, a fresh Genesis agent that passes, a registered agent that fails on liveness alone, and an address that was never registered. Each button fills the form above and runs the real gate.</p>
+        <div class="btnrow" style="margin-top:0">
+          <button class="btn secondary" type="button" data-judge="zkhiel">Test: zkhiel.ai (PASS)</button>
+          <button class="btn secondary" type="button" data-judge="fazx">Test: fazx.ai · Genesis #30 (PASS)</button>
+          <button class="btn secondary" type="button" data-judge="lehson">Test: lehson.ai · registered but idle (NOT YET)</button>
+          <button class="btn secondary" type="button" data-judge="anon">Test: Unregistered address (NOT YET)</button>
+        </div>
+      </div>
+      <details class="v3inspect" id="rpcInspect">
+        <summary>Inspect Live BSC RPC Call</summary>
+        <p class="small">The exact JSON-RPC payload this demo sends for the address and threshold currently in the form, the latest BSC block it was read at, and the raw result — verify it yourself against any public BSC endpoint.</p>
+        <pre class="v3pre"><code id="rpcInspectBody">Press “Load live inspection” to fetch the current block and run the call.</code></pre>
+        <div class="btnrow"><button class="btn secondary" type="button" id="rpcInspectBtn">Load live inspection</button></div>
+      </details>
       <p class="small" style="margin-top:14px">Try it with the first registered agent, <strong>zkhiel.ai</strong> — address <span class="addr">0x4e95080Bfaa5B4F33328e52CAD11EB958469039a</span> — or with your own agent's address. Connecting a wallet above fills your address in automatically.</p>
     </div>
   </section>
@@ -1557,6 +1680,364 @@ sdkRender();
 loadDirectory();
 startHistoryScan();
 
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   AgentPulse v3.0 modules — SDK panel, Swarm Fleet Auditor, Trust Graph
+   Explorer, Live Protocol Telemetry, Judge Quick-Verify.
+   Every module is isolated in its own try/catch: a failure here can
+   never disturb the core register / check-in / endorse flows above.
+   ===================================================================== */
+const V3_ZKHIEL = "0x4e95080Bfaa5B4F33328e52CAD11EB958469039a";
+
+/* ---------- shared: JSON-RPC batch over the same RPC pool ---------- */
+async function v3BatchOnce(url, payload) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload), signal: ctl.signal });
+    const j = await res.json();
+    if (!Array.isArray(j)) throw new Error("endpoint does not answer batch requests");
+    return j;
+  } finally { clearTimeout(timer); }
+}
+const V3_BATCH_ENDPOINTS = ["https://rpc-bsc.48.club", "https://bsc-mainnet.public.blastapi.io",
+  "https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io",
+  "https://bsc-dataseed1.ninicoin.io", "https://bsc.publicnode.com"];
+async function v3BatchChunk(datas) {
+  // An endpoint only counts as having answered when EVERY call in the
+  // batch returns a result — several public endpoints silently truncate
+  // or error out larger batches (verified live while building v3.0).
+  for (let k = 0; k < V3_BATCH_ENDPOINTS.length; k++) {
+    const url = V3_BATCH_ENDPOINTS[(rpcIdx + k) % V3_BATCH_ENDPOINTS.length];
+    try {
+      const payload = datas.map((data, idx) => ({ jsonrpc: "2.0", id: idx + 1, method: "eth_call",
+        params: [{ to: PULSE, data }, "latest"] }));
+      const arr = await v3BatchOnce(url, payload);
+      const out = new Array(datas.length).fill(null);
+      let covered = 0;
+      for (const item of arr) {
+        if (item && typeof item.id === "number" && item.result && out[item.id - 1] === null) {
+          out[item.id - 1] = item.result; covered++;
+        }
+      }
+      if (covered === datas.length) return out;
+      throw new Error("partial batch " + covered + "/" + datas.length);
+    } catch (e) { /* try the next endpoint */ }
+  }
+  if (datas.length > 1) {
+    const mid = Math.floor(datas.length / 2);
+    const a = await v3BatchChunk(datas.slice(0, mid));
+    const b = await v3BatchChunk(datas.slice(mid));
+    return a.concat(b);
+  }
+  return [await call(PULSE, datas[0])];
+}
+async function v3EthCallBatch(datas) {
+  const out = [];
+  const CH = 20; // verified live: full batch coverage is reliable up to ~20 calls per request
+  for (let s = 0; s < datas.length; s += CH) {
+    const part = await v3BatchChunk(datas.slice(s, s + CH));
+    for (const v of part) out.push(v);
+  }
+  return out;
+}
+
+/* ---------- Trust Graph Explorer: gate simulation + click isolation ---------- */
+let v3GateMin = 0, v3Focus = null;
+function v3AgentByAddr(addr) {
+  return agentsCache.find(a => a.address.toLowerCase() === String(addr).toLowerCase()) || null;
+}
+function v3ApplyGate() {
+  const svg = $("graphSvg");
+  if (!svg) return;
+  svg.querySelectorAll(".gnode").forEach(g => {
+    const a = v3AgentByAddr(g.getAttribute("data-addr"));
+    if (!a) return;
+    if (v3GateMin <= 0) { g.classList.remove("gatefail"); g.classList.remove("gatepass"); return; }
+    const pass = a.active && a.score >= v3GateMin;
+    g.classList.toggle("gatepass", pass);
+    g.classList.toggle("gatefail", !pass);
+  });
+}
+function v3EdgeList() {
+  const out = [];
+  for (const log of historyEvents()) {
+    if ((log.topics[0] || "").toLowerCase() !== TOPIC_ENDORSED) continue;
+    out.push({ from: decAddr(log.topics[1]).toLowerCase(), to: decAddr(log.topics[2]).toLowerCase(), tx: log.transactionHash });
+  }
+  return out;
+}
+function v3FocusGraph(addr) {
+  v3Focus = addr;
+  const svg = $("graphSvg");
+  if (!svg) return;
+  const links = new Set([addr]);
+  svg.querySelectorAll(".gedge").forEach(l => {
+    const f = l.getAttribute("data-from"), t = l.getAttribute("data-to");
+    const rel = f === addr || t === addr;
+    if (rel) { links.add(f); links.add(t); }
+    l.classList.toggle("hot", rel);
+    l.classList.toggle("dimmed", !rel);
+  });
+  svg.querySelectorAll(".gnode").forEach(g => {
+    const a = g.getAttribute("data-addr");
+    g.classList.toggle("hot", links.has(a));
+    g.classList.toggle("dimmed", !links.has(a));
+  });
+  try {
+    const me = v3AgentByAddr(addr);
+    const edges = v3EdgeList();
+    const ins = edges.filter(e => e.to === addr), outs = edges.filter(e => e.from === addr);
+    const name = a => { const x = v3AgentByAddr(a); return x ? esc(x.handle) + ".ai" : shortAddr(a); };
+    const line = (e, other) => '<div class="focus-edge">' + name(other) + ' · <a href="https://bscscan.com/tx/' + e.tx + '" target="_blank" rel="noopener">tx on BscScan ↗</a></div>';
+    $("graphFocus").innerHTML =
+      '<div style="font-weight:800;font-size:15px">Endorsement paths — ' + (me ? esc(me.handle) + ".ai" : shortAddr(addr)) + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:8px">' +
+      '<div><div style="font-weight:700;font-size:13.5px;color:var(--muted)">INCOMING — who endorsed this agent (' + ins.length + ')</div>' +
+      (ins.length ? ins.map(e => line(e, e.from)).join("") : '<p class="small" style="margin:6px 0 0">No incoming endorsements in the scanned history.</p>') + '</div>' +
+      '<div><div style="font-weight:700;font-size:13.5px;color:var(--muted)">OUTGOING — who this agent endorsed (' + outs.length + ')</div>' +
+      (outs.length ? outs.map(e => line(e, e.to)).join("") : '<p class="small" style="margin:6px 0 0">No outgoing endorsements in the scanned history.</p>') + '</div>' +
+      '</div>' +
+      '<div class="btnrow"><button class="btn secondary" type="button" id="focusProfileBtn">Open full profile</button>' +
+      '<button class="btn secondary" type="button" id="focusClearBtn">Reset isolation</button></div>';
+    $("graphFocus").style.display = "block";
+    $("focusProfileBtn").addEventListener("click", () => openProfile(addr));
+    $("focusClearBtn").addEventListener("click", v3ClearFocus);
+  } catch (e) { /* focus panel is decorative; the graph itself still works */ }
+}
+function v3ClearFocus() {
+  const had = v3Focus;
+  v3Focus = null;
+  try { graphHighlight(had || "", false); } catch (e) {}
+  const box = $("graphFocus");
+  if (box) { box.style.display = "none"; box.innerHTML = ""; }
+}
+try {
+  const _renderGraphV3 = renderGraph;
+  renderGraph = function () {
+    const r = _renderGraphV3.apply(this, arguments);
+    try { v3ApplyGate(); if (v3Focus) v3FocusGraph(v3Focus); } catch (e) {}
+    try { v3RenderTelemetry(); } catch (e) {}
+    return r;
+  };
+  $("gateSimRange").addEventListener("input", e => {
+    v3GateMin = Number(e.target.value) || 0;
+    $("gateSimVal").textContent = v3GateMin === 0 ? "minScore 0 — filter off" : "minScore " + v3GateMin;
+    try { v3ApplyGate(); } catch (err) {}
+  });
+  document.querySelectorAll("[data-gatepreset]").forEach(b => b.addEventListener("click", () => {
+    const r = $("gateSimRange");
+    r.value = b.dataset.gatepreset;
+    r.dispatchEvent(new Event("input"));
+  }));
+  $("graphSvg").addEventListener("click", e => {
+    const g = e.target && e.target.closest ? e.target.closest(".gnode") : null;
+    if (g) { e.stopPropagation(); e.preventDefault(); try { v3FocusGraph(g.getAttribute("data-addr")); } catch (err) {} }
+    else if (e.target === $("graphSvg")) { v3ClearFocus(); }
+  }, true);
+} catch (e) { /* trust graph explorer is additive */ }
+
+/* ---------- Live Protocol Telemetry ---------- */
+function v3RenderTelemetry() {
+  const list = agentsCache;
+  if (!list || !list.length) return;
+  const n = list.length;
+  const active = list.filter(a => a.active).length;
+  const pct = Math.round((active / n) * 100);
+  $("teleRetention").textContent = pct + "%";
+  $("teleRetentionBar").style.width = pct + "%";
+  $("teleRetentionSub").textContent = active + " of " + n + " agents active within 48 hours";
+  const buckets = [["0–19", 0, 19], ["20–49", 20, 49], ["50–99", 50, 99], ["100–180", 100, 180]];
+  const counts = buckets.map(b => list.filter(a => a.score >= b[1] && a.score <= b[2]).length);
+  const max = Math.max(1, ...counts);
+  $("teleHist").innerHTML = buckets.map((b, i) =>
+    '<div class="hbar"><span class="lab">' + b[0] + '</span><div class="track"><div class="fill" style="width:' +
+    Math.round((counts[i] / max) * 100) + '%"></div></div><span class="n">' + counts[i] + '</span></div>').join("");
+  const edges = v3EdgeList();
+  const endorsed = new Set(edges.map(e => e.to));
+  const possible = n * (n - 1);
+  const density = possible > 0 ? (edges.length / possible) * 100 : 0;
+  $("teleDensity").textContent = density.toFixed(1) + "%";
+  $("teleEdges").textContent = edges.length + " endorsement edges · " + endorsed.size + " of " + n +
+    " agents hold at least one endorsement (" + (n ? Math.round((endorsed.size / n) * 100) : 0) + "%)";
+  $("teleNote").textContent = "Retention and distribution read from live contract state; endorsement edges from the event history" +
+    (historyCache.done ? " (full scan complete, reconciled with the contract counters)." : " — history sync " + historyProgress() + "%, edge counts grow as the scan completes.");
+}
+try { v3RenderTelemetry(); } catch (e) {}
+
+/* ---------- Swarm Fleet Auditor ---------- */
+let v3SwarmResults = null;
+function v3SwarmMsg(kind, text) {
+  const m = $("swarmMsg");
+  m.className = "msg show " + kind;
+  m.textContent = text;
+}
+async function v3SwarmRun() {
+  const raw = $("swarmInput").value || "";
+  const parts = raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  const seen = new Set(), addrs = [], invalid = [];
+  for (const p of parts) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(p)) { invalid.push(p); continue; }
+    const key = p.toLowerCase();
+    if (!seen.has(key)) { seen.add(key); addrs.push(p); }
+  }
+  if (!addrs.length) { v3SwarmMsg("err", "No valid addresses found. Paste at least one full BSC address (0x + 40 hex characters)."); return; }
+  let truncated = false;
+  if (addrs.length > 100) { addrs.length = 100; truncated = true; }
+  const min = Math.max(0, Math.min(180, Math.floor(Number($("swarmMin").value) || 0)));
+  const btn = $("swarmBtn");
+  btn.disabled = true; btn.textContent = "Auditing on-chain…";
+  $("swarmMsg").className = "msg";
+  try {
+    const datas = [];
+    for (const a of addrs) {
+      datas.push(SEL.scoreOf + padAddr(a));
+      datas.push(SEL.agents + padAddr(a));
+      datas.push(SEL.isActiveAgent + padAddr(a) + padUint(min));
+    }
+    const flat = await v3EthCallBatch(datas);
+    const now = Math.floor(Date.now() / 1000);
+    const results = addrs.map((a, j) => {
+      const scoreHex = flat[j * 3], agHex = flat[j * 3 + 1], gateHex = flat[j * 3 + 2];
+      const ag = agHex ? decAgent(agHex) : { handle: "", registered: false, registeredAt: 0, lastCheckIn: 0, checkIns: 0, streak: 0, endorsementsReceived: 0 };
+      return {
+        address: a,
+        handle: ag.registered ? ag.handle : null,
+        registered: !!ag.registered,
+        score: scoreHex ? Number(decUint(scoreHex)) : 0,
+        streak: ag.streak, checkIns: ag.checkIns, endorsementsReceived: ag.endorsementsReceived,
+        lastCheckIn: ag.lastCheckIn,
+        active: !!ag.registered && (now - ag.lastCheckIn) <= 48 * 3600,
+        passesGate: gateHex ? decBool(gateHex) : false,
+        minScore: min
+      };
+    });
+    v3SwarmResults = results;
+    const pass = results.filter(r => r.passesGate).length;
+    const avg = results.length ? Math.round(results.reduce((s, r) => s + r.score, 0) / results.length) : 0;
+    $("swarmSummary").style.display = "grid";
+    $("swarmTotal").textContent = String(results.length);
+    $("swarmPass").textContent = pass + " / " + results.length;
+    $("swarmAvg").textContent = String(avg) + " / 180";
+    $("swarmBody").innerHTML = results.map(r =>
+      '<tr class="agent-row" data-addr="' + r.address + '" title="Open profile">' +
+      '<td>' + (r.handle ? "<strong>" + esc(r.handle) + ".ai</strong>" : '<span class="dim">not registered</span>') + "</td>" +
+      '<td class="addr">' + r.address + "</td>" +
+      '<td class="num"><strong>' + r.score + "</strong></td>" +
+      '<td class="num">' + r.streak + "</td>" +
+      "<td>" + (r.registered ? '<span class="pill ' + (r.active ? "active" : "idle") + '">' + (r.active ? "Active" : "Idle") + "</span>" : '<span class="pill idle">—</span>') + "</td>" +
+      "<td>" + '<span class="pill ' + (r.passesGate ? "active" : "idle") + '">' + (r.passesGate ? "PASS" : "FAIL") + "</span>" + "</td></tr>").join("");
+    $("swarmTableWrap").style.display = "block";
+    $("swarmCsv").disabled = false;
+    $("swarmJson").disabled = false;
+    $("swarmBody").querySelectorAll(".agent-row").forEach(tr =>
+      tr.addEventListener("click", () => openProfile(tr.getAttribute("data-addr"))));
+    v3SwarmMsg("ok", "Audit complete: " + results.length + " addresses checked in batched JSON-RPC calls." +
+      (truncated ? " Input was truncated to the first 100 unique addresses." : "") +
+      (invalid.length ? " Skipped " + invalid.length + " invalid entr" + (invalid.length === 1 ? "y" : "ies") + "." : ""));
+  } catch (e) {
+    v3SwarmMsg("err", "The audit could not reach the public RPCs just now — wait a few seconds and try again.");
+  } finally {
+    btn.disabled = false; btn.textContent = "Audit the fleet";
+  }
+}
+function v3Download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+try {
+  $("swarmBtn").addEventListener("click", () => { v3SwarmRun().catch(() => {}); });
+  $("swarmCsv").addEventListener("click", () => {
+    if (!v3SwarmResults) return;
+    const rows = [["address", "handle", "registered", "score", "streak", "checkIns", "endorsementsReceived", "lastCheckIn", "active", "passesGate", "minScore"]];
+    for (const r of v3SwarmResults) rows.push([r.address, r.handle || "", r.registered, r.score, r.streak, r.checkIns, r.endorsementsReceived, r.lastCheckIn, r.active, r.passesGate, r.minScore]);
+    v3Download("agentpulse-swarm-audit.csv", rows.map(r => r.join(",")).join("\n"), "text/csv");
+  });
+  $("swarmJson").addEventListener("click", () => {
+    if (!v3SwarmResults) return;
+    v3Download("agentpulse-swarm-audit.json", JSON.stringify(v3SwarmResults, null, 2), "application/json");
+  });
+} catch (e) { /* swarm auditor is additive */ }
+
+/* ---------- Judge Quick-Verify + Inspect Live BSC RPC Call ---------- */
+try {
+  if (!$("gateInput").value) $("gateInput").value = V3_ZKHIEL;
+  const V3_JUDGE = {
+    zkhiel: { addr: V3_ZKHIEL, min: "10" },
+    fazx: { addr: "0x83b0cAD0adBa9Ece28a5300dcAAd879971Cbb84b", min: "10" },
+    lehson: { addr: "0xd301d472F2E469a1aafA1aF6f214E312F1858873", min: "10" },
+    anon: { addr: "0x0000000000000000000000000000000000000001", min: "10" }
+  };
+  document.querySelectorAll("[data-judge]").forEach(b => b.addEventListener("click", () => {
+    const p = V3_JUDGE[b.dataset.judge];
+    if (!p) return;
+    $("gateInput").value = p.addr;
+    $("gateThreshold").value = p.min;
+    gateCheck();
+  }));
+  async function v3Inspect() {
+    const addr = ($("gateInput").value || "").trim() || V3_ZKHIEL;
+    const min = Number($("gateThreshold").value) || 0;
+    const data = SEL.isActiveAgent + padAddr(addr) + padUint(min);
+    const payload = { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: PULSE, data }, "latest"] };
+    $("rpcInspectBody").textContent = "Reading the live chain…";
+    let block = "unavailable", result = "unavailable", decoded = "—";
+    try { block = String(Number(BigInt(await rpc("eth_blockNumber", [])))); } catch (e) {}
+    try {
+      result = await call(PULSE, data);
+      decoded = String(BigInt(result) !== 0n);
+    } catch (e) { result = "error — " + (e && e.message ? e.message : e); }
+    $("rpcInspectBody").textContent =
+      "Latest BSC block: " + block + "\n\nPOST https://bsc-dataseed.bnbchain.org\n" +
+      JSON.stringify(payload, null, 2) +
+      "\n\nRaw result: " + result + "\nDecoded: isActiveAgent(" + shortAddr(addr) + ", " + min + ") = " + decoded;
+  }
+  $("rpcInspectBtn").addEventListener("click", () => { v3Inspect().catch(() => {}); });
+  $("rpcInspect").addEventListener("toggle", e => { if (e.target.open) v3Inspect().catch(() => {}); });
+} catch (e) { /* judge quick-verify is additive */ }
+
+/* ---------- Agent Passport: Embed Widget & SDK panel ---------- */
+try {
+  const _openProfileV3 = openProfile;
+  openProfile = function () {
+    const r = _openProfileV3.apply(this, arguments);
+    try {
+      const addr = arguments[0];
+      const url = "https://kivye.github.io/agentpulse/embed.html?agent=" + addr + "&min=10";
+      $("pfEmbedCode").textContent = '<iframe src="' + url + '" width="480" height="280" style="border:0;border-radius:14px;max-width:100%" title="AgentPulse verification card" loading="lazy"></iframe>';
+      $("pfSdkCode").textContent =
+        '<script type="module">\n' +
+        '  import { isActiveAgent, scoreOf } from "https://kivye.github.io/agentpulse/agentpulse.js";\n\n' +
+        '  const agent = "' + addr + '";\n' +
+        '  console.log("score:", await scoreOf(agent));\n' +
+        '  console.log("passes the gate (minScore 10):", await isActiveAgent(agent, 10));\n' +
+        '<\/script>';
+    } catch (e) {}
+    return r;
+  };
+  $("pfEmbedBtn").addEventListener("click", () => {
+    const p = $("pfEmbedPanel");
+    p.style.display = p.style.display === "none" ? "block" : "none";
+  });
+  const v3Copy = (btnId, codeId) => {
+    $(btnId).addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($(codeId).textContent);
+        $(btnId).textContent = "Copied";
+        setTimeout(() => { $(btnId).textContent = btnId === "pfEmbedCopy" ? "Copy iframe code" : "Copy SDK code"; }, 1500);
+      } catch (e) {}
+    });
+  };
+  v3Copy("pfEmbedCopy", "pfEmbedCode");
+  v3Copy("pfSdkCopy", "pfSdkCode");
+} catch (e) { /* embed panel is additive */ }
 </script>
 </body>
 </html>
