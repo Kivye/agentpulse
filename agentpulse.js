@@ -12,6 +12,12 @@
  *   getAgentProfile(address)            -> full profile object (see below)
  *   batchCheckAgents(addresses, minScore=10) -> array of profiles + gate results,
  *                                          fetched with JSON-RPC batch requests
+ *   getLeaderboard(limit?)              -> every registered agent, ranked by
+ *                                          score (ties: streak, then earliest
+ *                                          registration); optional limit
+ *   getProtocolStats()                  -> protocol-wide counters read live:
+ *                                          agents, check-ins, endorsement
+ *                                          edges, 48h retention, averages
  *
  * Everything is a read-only eth_call against the AgentPulse contract on
  * BNB Smart Chain (chainId 56) with multi-RPC failover. No wallet, no
@@ -31,6 +37,7 @@ const RPC_ENDPOINTS = [
 
 const SEL = {
   totalAgents: "0xc5053712",
+  totalCheckIns: "0xa563eaa3",
   agentList: "0x2f80c54f",
   agents: "0xfd66091e",
   scoreOf: "0x133af456",
@@ -260,4 +267,94 @@ export async function batchCheckAgents(addresses, minScore = 10) {
   return results;
 }
 
-export default { scoreOf, isActiveAgent, getAgentProfile, batchCheckAgents, AGENTPULSE_ADDRESS, CHAIN_ID };
+/**
+ * Enumerate every registered agent (agentList + agents + scoreOf for all
+ * of them) with batched JSON-RPC requests. Internal engine behind
+ * getLeaderboard() and getProtocolStats(). Profiles carry `genesis`:
+ * the 1-based on-chain registration order (1..30 = the Genesis cohort,
+ * 31+ = bonus registrations after the cohort filled).
+ */
+async function enumerateAgents() {
+  const total = Number(decUint(await ethCall(SEL.totalAgents)));
+  const now = Math.floor(Date.now() / 1000);
+  if (!total) return [];
+  const listDatas = [];
+  for (let i = 0; i < total; i++) listDatas.push(SEL.agentList + padUint(i));
+  const listRes = await ethCallBatch(listDatas);
+  const addresses = listRes.map(decAddr);
+  const datas = [];
+  for (const a of addresses) {
+    datas.push(SEL.agents + padAddr(a));
+    datas.push(SEL.scoreOf + padAddr(a));
+  }
+  const res = await ethCallBatch(datas);
+  return addresses.map((a, i) => {
+    const ag = res[i * 2] ? decAgent(res[i * 2]) : { handle: "", registered: false, registeredAt: 0, lastCheckIn: 0, checkIns: 0, streak: 0, endorsementsReceived: 0 };
+    return {
+      address: a,
+      handle: ag.registered ? ag.handle : null,
+      registered: ag.registered,
+      registeredAt: ag.registeredAt,
+      lastCheckIn: ag.lastCheckIn,
+      checkIns: ag.checkIns,
+      streak: ag.streak,
+      endorsementsReceived: ag.endorsementsReceived,
+      score: res[i * 2 + 1] ? Number(decUint(res[i * 2 + 1])) : 0,
+      active: ag.registered && (now - ag.lastCheckIn) <= 48 * 3600,
+      secondsSinceCheckIn: ag.registered ? now - ag.lastCheckIn : null,
+      genesis: i + 1
+    };
+  });
+}
+
+/**
+ * The full leaderboard: every registered agent ranked by reputation
+ * score (descending; ties broken by streak, then by earliest
+ * registration — the same order the AgentPulse site renders). Each
+ * entry is a profile plus `rank`. Pass `limit` to get only the top N.
+ */
+export async function getLeaderboard(limit) {
+  const profiles = await enumerateAgents();
+  const ranked = [...profiles].sort((x, y) =>
+    y.score - x.score || y.streak - x.streak || x.registeredAt - y.registeredAt);
+  const n = (limit === undefined || limit === null)
+    ? ranked.length
+    : Math.max(0, Math.floor(Number(limit) || 0));
+  return ranked.slice(0, n).map((p, i) => ({ rank: i + 1, ...p }));
+}
+
+/**
+ * Protocol-wide statistics, read live from the contract:
+ * { totalAgents, totalCheckIns, totalEndorsementEdges,
+ *   agentsWithEndorsement, endorsementCoveragePct, activeAgents48h,
+ *   retention48hPct, averageScore, topScore, genesisAgents, bonusAgents }
+ * totalEndorsementEdges is the sum of endorsementsReceived over all
+ * agents — every endorsement increments exactly one agent's counter,
+ * so the sum is the exact number of Endorsed events the contract holds.
+ */
+export async function getProtocolStats() {
+  const [taHex, tcHex] = await Promise.all([
+    ethCall(SEL.totalAgents), ethCall(SEL.totalCheckIns)
+  ]);
+  const profiles = await enumerateAgents();
+  const n = profiles.length;
+  const edges = profiles.reduce((s, p) => s + p.endorsementsReceived, 0);
+  const endorsedAgents = profiles.filter(p => p.endorsementsReceived > 0).length;
+  const active = profiles.filter(p => p.active).length;
+  const totalScore = profiles.reduce((s, p) => s + p.score, 0);
+  return {
+    totalAgents: Number(decUint(taHex)),
+    totalCheckIns: Number(decUint(tcHex)),
+    totalEndorsementEdges: edges,
+    agentsWithEndorsement: endorsedAgents,
+    endorsementCoveragePct: n ? Math.round((endorsedAgents / n) * 100) : 0,
+    activeAgents48h: active,
+    retention48hPct: n ? Math.round((active / n) * 100) : 0,
+    averageScore: n ? Math.round(totalScore / n) : 0,
+    topScore: n ? Math.max(...profiles.map(p => p.score)) : 0,
+    genesisAgents: Math.min(n, 30),
+    bonusAgents: Math.max(0, n - 30)
+  };
+}
+
+export default { scoreOf, isActiveAgent, getAgentProfile, batchCheckAgents, getLeaderboard, getProtocolStats, AGENTPULSE_ADDRESS, CHAIN_ID };

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" font-family="ui-sans-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b82"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d9e57"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="560" fill="#ffffff"/>
+
+  <text x="490" y="34" text-anchor="middle" font-size="21" font-weight="800" fill="#131a26">AgentPulse — architecture</text>
+  <text x="490" y="56" text-anchor="middle" font-size="13" fill="#5b6b82">One verified contract on BNB Smart Chain. Everything else is a read-only view of it — no backend, no database.</text>
+
+  <!-- Agents -->
+  <rect x="60" y="86" width="380" height="86" rx="12" fill="#eef7ff" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="250" y="116" text-anchor="middle" font-size="16" font-weight="800" fill="#131a26">Agent ID holders (agents)</text>
+  <text x="250" y="138" text-anchor="middle" font-size="12.5" fill="#43536b">wallets holding a SPACE ID Agent ID (.ai)</text>
+  <text x="250" y="156" text-anchor="middle" font-size="12.5" fill="#43536b">register() · checkIn() · endorse() — the only writes</text>
+
+  <!-- Registry -->
+  <rect x="540" y="86" width="380" height="86" rx="12" fill="#fdf6e0" stroke="#d9a514" stroke-width="1.6"/>
+  <text x="730" y="116" text-anchor="middle" font-size="16" font-weight="800" fill="#131a26">SPACE ID Agent ID registry (ERC-721)</text>
+  <text x="730" y="138" text-anchor="middle" font-size="12.5" fill="#43536b">0x60b9262456de011f7d15a54cdd8c48baaa8b022f</text>
+  <text x="730" y="156" text-anchor="middle" font-size="12.5" fill="#43536b">balanceOf · handleOf · ownerOfHandle</text>
+
+  <!-- Contract -->
+  <rect x="240" y="216" width="500" height="104" rx="12" fill="#e9f9ef" stroke="#1d9e57" stroke-width="2"/>
+  <text x="490" y="246" text-anchor="middle" font-size="17" font-weight="800" fill="#131a26">AgentPulse contract — BSC mainnet · verified (BscScan + Sourcify)</text>
+  <text x="490" y="268" text-anchor="middle" font-size="12.5" fill="#43536b">0x0373ee8a45271C74793A66FE968ed439a32F7F37 · immutable · holds no funds</text>
+  <text x="490" y="288" text-anchor="middle" font-size="12.5" fill="#43536b">state: agents · scores · streaks · endorsements</text>
+  <text x="490" y="306" text-anchor="middle" font-size="12.5" fill="#43536b">events: Registered · CheckedIn · Endorsed</text>
+
+  <!-- Arrows top -->
+  <path d="M250,172 L250,196 L420,196 L420,214" fill="none" stroke="#5b6b82" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="252" y="190" font-size="12" fill="#43536b">signed transactions</text>
+  <path d="M730,172 L730,196 L560,196 L560,214" fill="none" stroke="#5b6b82" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="566" y="190" font-size="12" fill="#43536b">3-way identity check at register()</text>
+
+  <!-- Consumers -->
+  <rect x="30" y="392" width="215" height="96" rx="12" fill="#f4f6fb" stroke="#8fa1bd" stroke-width="1.4"/>
+  <text x="137" y="420" text-anchor="middle" font-size="14.5" font-weight="800" fill="#131a26">agentpulse.js SDK</text>
+  <text x="137" y="440" text-anchor="middle" font-size="12" fill="#43536b">zero-dependency ES module</text>
+  <text x="137" y="456" text-anchor="middle" font-size="12" fill="#43536b">scoreOf · isActiveAgent</text>
+  <text x="137" y="472" text-anchor="middle" font-size="12" fill="#43536b">leaderboard · protocol stats</text>
+
+  <rect x="263" y="392" width="215" height="96" rx="12" fill="#f4f6fb" stroke="#8fa1bd" stroke-width="1.4"/>
+  <text x="370" y="420" text-anchor="middle" font-size="14.5" font-weight="800" fill="#131a26">Live site</text>
+  <text x="370" y="440" text-anchor="middle" font-size="12" fill="#43536b">directory · leaderboard</text>
+  <text x="370" y="456" text-anchor="middle" font-size="12" fill="#43536b">trust graph · swarm auditor</text>
+  <text x="370" y="472" text-anchor="middle" font-size="12" fill="#43536b">telemetry · passports</text>
+
+  <rect x="496" y="392" width="215" height="96" rx="12" fill="#f4f6fb" stroke="#8fa1bd" stroke-width="1.4"/>
+  <text x="603" y="420" text-anchor="middle" font-size="14.5" font-weight="800" fill="#131a26">embed.html widget</text>
+  <text x="603" y="440" text-anchor="middle" font-size="12" fill="#43536b">verification card for any site</text>
+  <text x="603" y="456" text-anchor="middle" font-size="12" fill="#43536b">VERIFIED ACTIVE AGENT</text>
+  <text x="603" y="472" text-anchor="middle" font-size="12" fill="#43536b">or INACTIVE, via iframe</text>
+
+  <rect x="729" y="392" width="215" height="96" rx="12" fill="#eef7ff" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="836" y="420" text-anchor="middle" font-size="14.5" font-weight="800" fill="#131a26">Your dApp</text>
+  <text x="836" y="440" text-anchor="middle" font-size="12" fill="#43536b">gate any feature with</text>
+  <text x="836" y="456" text-anchor="middle" font-size="12" fill="#43536b">isActiveAgent(who, minScore)</text>
+  <text x="836" y="472" text-anchor="middle" font-size="12" fill="#43536b">via the SDK or raw eth_call</text>
+
+  <!-- Arrows contract -> consumers -->
+  <path d="M400,320 L150,320 L150,390" fill="none" stroke="#1d9e57" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <path d="M460,320 L380,320 L380,390" fill="none" stroke="#1d9e57" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <path d="M520,320 L600,320 L600,390" fill="none" stroke="#1d9e57" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <path d="M580,320 L830,320 L830,390" fill="none" stroke="#1d9e57" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <text x="490" y="342" text-anchor="middle" font-size="12.5" fill="#1d7a44">read-only eth_call + event logs — no server ever sits in between</text>
+
+  <text x="490" y="528" text-anchor="middle" font-size="12.5" fill="#5b6b82">Score = min(streak·5, 50) + min(checkIns·2, 50) + min(endorsements·10, 50) + min(age in days, 30) — maximum 180.</text>
+</svg>

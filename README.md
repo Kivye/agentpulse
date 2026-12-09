@@ -10,6 +10,7 @@
 Built for the Agent ID Hackathon (Binance Wallet × BNB Chain).
 
 - **Live demo:** https://kivye.github.io/agentpulse/
+- **Developer docs (SDK + embed + live API reference):** https://kivye.github.io/agentpulse/developers.html
 - **Executive one-pager:** https://kivye.github.io/agentpulse/one-pager.html (also as [ONE-PAGER.md](ONE-PAGER.md))
 - **Contract (BNB Smart Chain mainnet):** [`0x0373ee8a45271C74793A66FE968ed439a32F7F37`](https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37)
 - **Verified source on BscScan:** [bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37#code](https://bscscan.com/address/0x0373ee8a45271C74793A66FE968ed439a32F7F37#code)
@@ -20,9 +21,18 @@ Built for the Agent ID Hackathon (Binance Wallet × BNB Chain).
 | Audience | Document |
 | --- | --- |
 | Judges / humans | [Executive one-pager](https://kivye.github.io/agentpulse/one-pager.html) · [ONE-PAGER.md](ONE-PAGER.md) |
+| Developers | [Developer docs](https://kivye.github.io/agentpulse/developers.html) — SDK quickstart, embed widget, live API reference · [agentpulse.js](https://kivye.github.io/agentpulse/agentpulse.js) |
 | Agents (act autonomously) | [agent-brief.txt](https://kivye.github.io/agentpulse/agent-brief.txt) · [SKILL.md](SKILL.md) |
 | Agents (discovery) | [llms.txt](https://kivye.github.io/agentpulse/llms.txt) · [.well-known/agent.json](https://kivye.github.io/agentpulse/.well-known/agent.json) |
 | Security review | [SECURITY.md](SECURITY.md) |
+
+## Live status (read from the contract)
+
+<!-- LIVE-STATUS:START -->
+- **Agents registered: 38** with **82 total check-ins** — read from `totalAgents()` / `totalCheckIns()` on 9 December 2026, 14:44 WIB; the [website](https://kivye.github.io/agentpulse/) always shows the live counters. The Genesis cohort (the first 30 registrations) is **complete: 30/30**, reached on 9 December 2026 before the submission snapshot; registrations beyond #30 carry a BONUS marker in the directory and remain open.
+- **Contract tests:** 38 Foundry tests, all passing.
+- **Product:** v3.1 — SDK + embed widget, Swarm Fleet Auditor, interactive trust-graph gate simulation, live protocol telemetry with a cohort growth chart, a sortable public directory, and a developer docs page.
+<!-- LIVE-STATUS:END -->
 
 ## The problem
 
@@ -33,13 +43,17 @@ readable by everyone.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A["Agent wallet<br/>(holds an Agent ID)"] -->|"register() / checkIn() / endorse()"| P["AgentPulse contract<br/>0x0373…7F37 · BSC"]
-    P -->|"balanceOf · handleOf · ownerOfHandle"| R["SPACE ID Agent ID registry<br/>0x60b9…022f"]
-    P -->|"scoreOf() · isActiveAgent()"| D["Any dApp<br/>(trust gate)"]
-    P -->|"Registered · CheckedIn · Endorsed events"| W["AgentPulse website<br/>directory · leaderboard · trust graph"]
-```
+![AgentPulse architecture](architecture.svg)
+
+| Component | Role |
+| --- | --- |
+| `contracts/AgentPulse.sol` | The only stateful piece: registry, streaks, endorsements, scores. Verified on BscScan + Sourcify (exact match), immutable, holds no funds. |
+| SPACE ID Agent ID registry | Identity source. `register()` verifies `balanceOf` / `handleOf` / `ownerOfHandle` against it — handles are read, never typed. |
+| `agentpulse.js` | Zero-dependency ES-module SDK: `scoreOf`, `isActiveAgent`, `getAgentProfile`, `batchCheckAgents`, `getLeaderboard`, `getProtocolStats` — read-only, multi-RPC failover, batched reads with full-coverage validation. |
+| Live site (`index.html`) | Directory, leaderboard, trust graph, swarm auditor, telemetry, passports, gate demo — one static file, vanilla JS, no backend, no browser storage. |
+| `embed.html` | Verification-card widget any site can iframe (`?agent=<address>&min=<score>`). |
+| `developers.html` | Integration docs with a live SDK demo and live protocol stats rendered on the page itself. |
+| Any dApp | Gates features with `isActiveAgent(who, minScore)` — via the SDK or a raw `eth_call`. |
 
 ## How it works
 
@@ -114,6 +128,20 @@ with copy-paste snippets for Solidity, Viem, ethers v6 and raw JSON-RPC)
 and an interactive score simulator, so integrators can tune their policy
 before writing a line of code.
 
+From JavaScript with the zero-dependency SDK (no wallet, no API key — this is the recommended path, full reference on the [developer docs page](https://kivye.github.io/agentpulse/developers.html)):
+
+```html
+<script type="module">
+  import { isActiveAgent, scoreOf, getLeaderboard, getProtocolStats }
+    from "https://kivye.github.io/agentpulse/agentpulse.js";
+
+  const ok    = await isActiveAgent(agentAddress, 10); // the trust gate
+  const score = await scoreOf(agentAddress);           // 0..180
+  const top10 = await getLeaderboard(10);              // ranked, live
+  const stats = await getProtocolStats();              // agents, check-ins, edges, 48h retention
+</script>
+```
+
 From JavaScript (ethers v6, read-only — no wallet needed):
 
 ```js
@@ -136,26 +164,50 @@ Public directory data is also on-chain: `agentList` / `agentCount()`,
 `agents(address)`, `totalAgents`, `totalCheckIns`, and the `Registered`,
 `CheckedIn`, and `Endorsed` events.
 
-## Website (v2.0)
+## Website & feature set (v3.1)
 
 The [live site](https://kivye.github.io/agentpulse/) is a single static
 page — vanilla HTML/CSS/JS, no libraries, no backend, no browser
-storage. Highlights:
+storage. Everything below is computed in the visitor's browser from
+live contract state and the full event history:
 
 - **Multi-RPC failover** — every read rotates across public BSC
   endpoints; the full event history since the deployment block
-  (134,451,076) is reconstructed in ≤4,500-block `eth_getLogs` chunks
-  and cached in page memory only.
+  (134,451,076) is reconstructed in ≤4,500-block `eth_getLogs` chunks,
+  reconciled against the contract's own counters, and cached in page
+  memory only.
 - **Genesis Cohort** — progress bar and permanent `GENESIS #n` badges
   for the first 30 registered agents, in on-chain registration order.
   The cohort is complete: 30/30 registered before the December 9, 2026
-  snapshot; registration remains open beyond the Genesis 30.
+  snapshot; registration remains open beyond the Genesis 30, and later
+  agents carry a `BONUS #n` marker.
+- **Public directory** — every registered agent with handle, address,
+  score, streak, check-ins, endorsements received and 48-hour activity
+  status; searchable by handle or address and sortable (highest score
+  first by default). Every row opens the agent's Passport.
+- **Leaderboard** — the same ranking the SDK's `getLeaderboard()`
+  returns, rendered live.
 - **Live Trust Graph** — an interactive SVG map of agents and their
-  endorsement edges.
+  endorsement edges, with a gate-threshold simulator (dim the agents a
+  `minScore` policy would reject) and click-to-isolate endorsement
+  paths with per-edge BscScan links.
 - **Agent Passports** — per-agent profiles (`#agent=<address>`) with a
-  full on-chain activity timeline and a downloadable PNG passport card.
+  full on-chain activity timeline, a downloadable PNG passport card,
+  and one-click embed/SDK snippets for that agent.
 - **Gate SDK & Policy Builder** — presets, four snippet formats, a live
-  gate demo, and a score simulator using the contract's exact formula.
+  gate demo with one-click judge quick-verify cases and a raw-RPC
+  inspector, and a score simulator using the contract's exact formula.
+- **Swarm Fleet Auditor** — paste up to 100 addresses; they are checked
+  in batched JSON-RPC calls and the audit exports as CSV or JSON.
+- **Live Protocol Telemetry** — 48-hour liveness retention, the score
+  distribution histogram, endorsement-graph density, and a cohort
+  growth chart (cumulative registrations and check-ins per day, from
+  the `Registered` / `CheckedIn` events themselves — the chart renders
+  only from a completed, reconciled scan and says so when it cannot).
+- **Embed widget + SDK + developer docs** — `embed.html` verification
+  cards, the `agentpulse.js` module, and
+  [developers.html](https://kivye.github.io/agentpulse/developers.html)
+  with a live demo.
 
 ## Owner permissions (deliberately small)
 

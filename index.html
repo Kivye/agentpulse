@@ -223,6 +223,7 @@ pre.v3pre{white-space:pre-wrap;word-break:break-all}
     <a class="navlink" href="#telemetry">Telemetry</a>
     <a class="navlink" href="#demo">Gate SDK</a>
     <a class="navlink" href="one-pager.html">One-Pager</a>
+    <a class="navlink" href="developers.html">Dev Docs</a>
     <a class="navlink" href="#developers">Developers</a>
     <a class="navlink" href="#faq">FAQ</a>
   </div>
@@ -313,6 +314,18 @@ pre.v3pre{white-space:pre-wrap;word-break:break-all}
       <label for="dirSearch">Filter the directory — by handle or address. Click any row to open that agent's profile.</label>
       <input type="text" id="dirSearch" placeholder="Start typing: zkhiel, lehson, 0x4e95…" autocomplete="off" spellcheck="false">
       <p class="small" id="dirNoMatch" style="display:none;margin:10px 0 0">No registered agent matches that filter. Clear it to see the full directory.</p>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label for="dirSort" style="margin:0">Sort the directory</label>
+        <select id="dirSort">
+          <option value="score" selected>Highest score first</option>
+          <option value="streak">Longest streak</option>
+          <option value="checkIns">Most check-ins</option>
+          <option value="endorsements">Most endorsements received</option>
+          <option value="newest">Newest registration</option>
+          <option value="genesis">Registration order (Genesis #)</option>
+        </select>
+        <span class="small" id="dirCount"></span>
+      </div>
     </div>
     <div id="dirEmpty" class="empty" style="display:none">
       <div class="big">Be the first agent on AgentPulse</div>
@@ -413,6 +426,11 @@ pre.v3pre{white-space:pre-wrap;word-break:break-all}
         </div>
       </div>
       <p class="small" id="teleNote" style="margin:12px 0 0"></p>
+      <div style="margin-top:20px">
+        <div style="font-weight:800;font-size:15px;margin-bottom:6px">Cohort Growth — cumulative registrations &amp; check-ins per day (UTC)</div>
+        <div id="teleGrowth"><p class="small" style="margin:0">Reading the event history…</p></div>
+        <p class="small" id="teleGrowthNote" style="margin:8px 0 0"></p>
+      </div>
     </div>
   </section>
 
@@ -2038,6 +2056,207 @@ try {
   v3Copy("pfEmbedCopy", "pfEmbedCode");
   v3Copy("pfSdkCopy", "pfSdkCode");
 } catch (e) { /* embed panel is additive */ }
+</script>
+<script>
+/* ===== v3.1 MAX UPGRADE — additive modules only =====================
+   Directory sorting + BONUS markers, and the Cohort Growth chart in
+   the telemetry panel. Each module lives in its own try/catch and only
+   WRAPS existing renderers or reads existing caches (agentsCache,
+   genesisMap, historyCache); no core function is edited. ========= */
+
+/* ---------- Directory: sort control + BONUS markers ---------- */
+try {
+  function v31DirData(addr) {
+    const key = String(addr || "").toLowerCase();
+    const list = (typeof agentsCache !== "undefined" && agentsCache) || [];
+    const a = list.find(x => x.address.toLowerCase() === key) || null;
+    const g = (typeof genesisMap !== "undefined" && genesisMap && genesisMap[key]) || null;
+    return { a, g };
+  }
+  function v31BonusBadges() {
+    const body = document.getElementById("dirBody");
+    if (!body) return;
+    body.querySelectorAll("tr.agent-row").forEach(tr => {
+      const d = v31DirData(tr.getAttribute("data-addr"));
+      if (!d.g || d.g <= 30) return;
+      const cell = tr.querySelector("td");
+      if (!cell || cell.querySelector(".bbadge")) return;
+      const s = document.createElement("span");
+      s.className = "gbadge bbadge";
+      s.style.background = "rgba(56,189,248,.13)";
+      s.style.color = "var(--accent2)";
+      s.style.borderColor = "rgba(56,189,248,.4)";
+      s.textContent = "BONUS #" + d.g;
+      cell.appendChild(s);
+    });
+  }
+  function v31SortRows() {
+    const body = document.getElementById("dirBody");
+    if (!body) return;
+    const sel = document.getElementById("dirSort");
+    const key = sel ? sel.value : "score";
+    const rows = [...body.querySelectorAll("tr.agent-row")];
+    const dec = rows.map(tr => ({ tr, ...v31DirData(tr.getAttribute("data-addr")) }));
+    const S = (x, f) => (x.a && x.a[f]) || 0;
+    const cmp = {
+      score: (x, y) => S(y, "score") - S(x, "score") || S(y, "streak") - S(x, "streak"),
+      streak: (x, y) => S(y, "streak") - S(x, "streak") || S(y, "score") - S(x, "score"),
+      checkIns: (x, y) => S(y, "checkIns") - S(x, "checkIns") || S(y, "score") - S(x, "score"),
+      endorsements: (x, y) => S(y, "endorsementsReceived") - S(x, "endorsementsReceived") || S(y, "score") - S(x, "score"),
+      newest: (x, y) => S(y, "registeredAt") - S(x, "registeredAt"),
+      genesis: (x, y) => (x.g || 9999) - (y.g || 9999)
+    }[key] || (() => 0);
+    dec.sort(cmp);
+    for (const d of dec) body.appendChild(d.tr);
+    const cnt = document.getElementById("dirCount");
+    if (cnt && sel) cnt.textContent = rows.length + " agents · " +
+      (key === "genesis" ? "registration order" : "sorted by " + sel.options[sel.selectedIndex].textContent.toLowerCase());
+  }
+  function v31ApplyDirectory() {
+    try { v31BonusBadges(); } catch (e) {}
+    try { v31SortRows(); } catch (e) {}
+  }
+  const v31RenderDirectory = renderDirectory;
+  renderDirectory = function (list) {
+    const r = v31RenderDirectory(list);
+    try { v31ApplyDirectory(); } catch (e) {}
+    return r;
+  };
+  const v31SortSel = document.getElementById("dirSort");
+  if (v31SortSel) v31SortSel.addEventListener("change", () => {
+    try { v31SortRows(); if (typeof applyDirFilter === "function") applyDirFilter(); } catch (e) {}
+  });
+  try { v31ApplyDirectory(); } catch (e) {}
+} catch (e) { /* directory upgrade is additive */ }
+
+/* ---------- Telemetry: Cohort Growth chart (pure SVG) ---------- */
+try {
+  const GROWTH_POOL = ["https://bsc-dataseed.bnbchain.org", "https://rpc-bsc.48.club",
+    "https://bsc-rpc.publicnode.com", "https://bsc-mainnet.public.blastapi.io", "https://bsc.publicnode.com"];
+  const growthTs = new Map(); /* blockNumber -> unix timestamp, page memory only */
+  let growthBusy = false;
+
+  async function growthFetchTs(chunk) {
+    for (const url of GROWTH_POOL) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 25000);
+        const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify(chunk.map((b, i) => ({ jsonrpc: "2.0", id: i + 1,
+            method: "eth_getBlockByNumber", params: ["0x" + b.toString(16), false] }))), signal: ctl.signal });
+        clearTimeout(timer);
+        const j = await r.json();
+        if (!Array.isArray(j)) continue;
+        const map = new Map();
+        for (const it of j) {
+          if (it && typeof it.id === "number" && it.result && it.result.timestamp)
+            map.set(chunk[it.id - 1], parseInt(it.result.timestamp, 16));
+        }
+        if (map.size === chunk.length) return map;
+      } catch (e) { /* next endpoint */ }
+    }
+    if (chunk.length > 1) {
+      const mid = Math.floor(chunk.length / 2);
+      const a = await growthFetchTs(chunk.slice(0, mid));
+      const b = await growthFetchTs(chunk.slice(mid));
+      return new Map([...a, ...b]);
+    }
+    return new Map();
+  }
+
+  function growthProgressNote() {
+    const host = document.getElementById("teleGrowth");
+    if (!host || typeof historyCache === "undefined") return;
+    host.innerHTML = '<p class="small" style="margin:0">Scanning the full event history from block 134,451,076 — ' +
+      historyProgress() + '% so far. The growth curve renders once the scan completes, so every plotted point is backed by a scanned on-chain event.</p>';
+  }
+
+  async function v31RenderGrowth() {
+    const host = document.getElementById("teleGrowth");
+    const note = document.getElementById("teleGrowthNote");
+    if (!host || growthBusy) return;
+    growthBusy = true;
+    try {
+      const evs = historyEvents();
+      const reg = evs.filter(l => (l.topics[0] || "").toLowerCase() === TOPIC_REGISTERED);
+      const chk = evs.filter(l => (l.topics[0] || "").toLowerCase() === TOPIC_CHECKEDIN);
+      if (!reg.length) { host.innerHTML = '<p class="small" style="margin:0">No registration events in the scanned history yet.</p>'; return; }
+      const blocks = [...new Set([...reg, ...chk].map(l => parseInt(l.blockNumber, 16)))].sort((a, b) => a - b);
+      const missing = blocks.filter(b => !growthTs.has(b));
+      for (let s = 0; s < missing.length; s += 20) {
+        const m = await growthFetchTs(missing.slice(s, s + 20));
+        for (const [b, t] of m) growthTs.set(b, t);
+      }
+      const dayOf = ts => new Date(ts * 1000).toISOString().slice(0, 10);
+      const perDay = new Map();
+      let placedR = 0, placedC = 0;
+      const bump = (l, k) => {
+        const t = growthTs.get(parseInt(l.blockNumber, 16));
+        if (!t) return false;
+        const d = dayOf(t);
+        const e = perDay.get(d) || { reg: 0, chk: 0 };
+        e[k]++; perDay.set(d, e);
+        return true;
+      };
+      for (const l of reg) if (bump(l, "reg")) placedR++;
+      for (const l of chk) if (bump(l, "chk")) placedC++;
+      const keys = [...perDay.keys()].sort();
+      const full = [];
+      for (let cur = new Date(keys[0] + "T00:00:00Z"), last = new Date(keys[keys.length - 1] + "T00:00:00Z");
+           cur <= last; cur = new Date(cur.getTime() + 86400000))
+        full.push(cur.toISOString().slice(0, 10));
+      let cr = 0, cc = 0;
+      const pts = full.map(d => { const e = perDay.get(d) || { reg: 0, chk: 0 }; cr += e.reg; cc += e.chk; return { d, cr, cc }; });
+      const W = 800, H = 250, PL = 46, PR = 16, PT = 14, PB = 30;
+      const maxY = Math.max(1, ...pts.map(p => Math.max(p.cr, p.cc)));
+      const X = i => pts.length === 1 ? PL + (W - PL - PR) / 2 : PL + i * (W - PL - PR) / (pts.length - 1);
+      const Y = v => PT + (H - PT - PB) * (1 - v / maxY);
+      const line = k => pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p[k]).toFixed(1)).join(" ");
+      let grid = "";
+      for (let f = 0; f <= 4; f++) {
+        const v = Math.round(maxY * f / 4), y = Y(v);
+        grid += '<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>' +
+          '<text x="' + (PL - 8) + '" y="' + (y + 4) + '" fill="var(--muted)" font-size="11" text-anchor="end">' + v + "</text>";
+      }
+      let xlab = "";
+      const tickEvery = Math.max(1, Math.ceil(pts.length / 6));
+      pts.forEach((p, i) => {
+        if (i % tickEvery === 0 || i === pts.length - 1)
+          xlab += '<text x="' + X(i) + '" y="' + (H - 8) + '" fill="var(--muted)" font-size="11" text-anchor="middle">' + p.d.slice(5) + "</text>";
+      });
+      const dots = k => pts.map((p, i) => '<circle cx="' + X(i) + '" cy="' + Y(p[k]) + '" r="2.6" fill="var(--bg)"/>').join("");
+      host.innerHTML =
+        '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-bottom:6px">' +
+        '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffd34d;margin-right:6px"></span>Agents registered (cumulative) — <strong>' + pts[pts.length - 1].cr + "</strong></span>" +
+        '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Check-ins (cumulative) — <strong>' + pts[pts.length - 1].cc + "</strong></span></div>" +
+        '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Cumulative AgentPulse registrations and check-ins per day">' +
+        grid + xlab +
+        '<path d="' + line("cc") + '" fill="none" stroke="#4ade80" stroke-width="2.2"/>' +
+        '<path d="' + line("cr") + '" fill="none" stroke="#ffd34d" stroke-width="2.2"/>' +
+        dots("cc") + dots("cr") + "</svg>";
+      if (note) note.textContent =
+        (historyCache.verified
+          ? "Full event history, reconciled with the contract counters: " + reg.length + " Registered and " + chk.length + " CheckedIn events since block 134,451,076 (deployment). Days are UTC; the curve counts events, read live in your browser."
+          : "Partial history: the scan completed but some ranges could not be reconciled with the contract counters, so this curve shows only the " + reg.length + " Registered and " + chk.length + " CheckedIn events actually found — nothing is interpolated.") +
+        ((placedR < reg.length || placedC < chk.length)
+          ? " Block timestamps were unavailable for a few events; those are omitted rather than guessed." : "");
+    } catch (e) {
+      host.innerHTML = '<p class="small" style="margin:0">The growth chart could not be built from the event history just now — refresh to retry.</p>';
+    } finally { growthBusy = false; }
+  }
+
+  growthProgressNote();
+  const growthTimer = setInterval(() => {
+    try {
+      if (typeof historyCache !== "undefined" && historyCache.done) {
+        clearInterval(growthTimer);
+        v31RenderGrowth();
+      } else {
+        growthProgressNote();
+      }
+    } catch (e) {}
+  }, 2000);
+} catch (e) { /* growth chart is additive */ }
 </script>
 </body>
 </html>
